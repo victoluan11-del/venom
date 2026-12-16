@@ -304,10 +304,12 @@ nav button:not(.on) i{width:40px}nav button.on i{width:58px;color:#fff}nav butto
 <!-- APP -->
 <div class="scr" id="app">
 <div class="fx" id="fx"></div>
+<div id="keyTimer"><span class="kd"></span><span id="ktx">--:--:--</span></div>
 <header id="hd"><div class="t"><span data-logo="26"></span>亗 VENOM X sensi</div><div id="mainsw"></div></header>
 
 <section class="tab active" id="t0">
   <div class="pcard" id="pOpen"><i id="pDot"></i><div>Cor do painel<small id="pName">Venom Red</small></div><span>PALETA ›</span></div>
+  <div id="injWrap"><button id="injBtn" class="inj"><span class="spin"></span><span id="injTx">INJECTAR FF</span></button><div class="injbar"><i id="injBar"></i></div><div id="injSt">Toque para conectar ao Free Fire</div><div id="injOpen"><a id="ffA" href="#">Abrir Free Fire</a><a id="ffB" href="#">Abrir Free Fire MAX</a></div></div>
   <div class="sec r"><b data-ic="slider" data-s="24"></b>Sensibilidade</div>
   <div class="sec gen" id="gen"><b data-ic="shuffle" data-s="22"></b><span class="t">Gerar sensibilidade extrema</span><button class="red" id="genBtn">Gerar sensi</button></div>
   <div class="btns"><button data-d="0">SEM DPI</button><button data-d="-600">- 600</button><button data-d="600">+ 600</button><button data-d="1000">+ 1000</button></div>
@@ -739,8 +741,72 @@ window.venomAdminLogout=async()=>{if(auth?.currentUser)await signOut(auth)};
 window.venomCreateKey=createKey;window.venomListKeys=listKeys;window.venomRevokeKey=revokeKey;
 </script>
 <script>
-(()=>{const input=document.getElementById("accessKey"),btn=document.getElementById("loginBtn"),msg=document.getElementById("authMsg");if(!btn)return;const say=(t,ok=false)=>{msg.textContent=t;msg.style.color=ok?"#65d98b":"#ff7777"};async function enter(){const key=input.value.trim();if(!key){say("Digite sua key de acesso.");return;}btn.disabled=true;btn.textContent="VALIDANDO...";try{if(!window.venomFirebaseReady)throw Error("Aguarde o Firebase carregar.");const data=await window.redeemVenomKey(key);say("Acesso autorizado!",true);setTimeout(()=>{document.querySelectorAll(".scr").forEach(s=>s.classList.remove("show"));document.getElementById("dev").classList.add("show");},500);}catch(e){say(e.message||"Key inválida ou expirada.");}finally{btn.disabled=false;btn.textContent="ENTRAR NO PAINEL";}}btn.onclick=enter;input.onkeydown=e=>{if(e.key==="Enter")enter();};})();
+(()=>{const input=document.getElementById("accessKey"),btn=document.getElementById("loginBtn"),msg=document.getElementById("authMsg");if(!btn)return;const say=(t,ok=false)=>{msg.textContent=t;msg.style.color=ok?"#65d98b":"#ff7777"};async function enter(){const key=input.value.trim();if(!key){say("Digite sua key de acesso.");return;}btn.disabled=true;btn.textContent="VALIDANDO...";try{if(!window.venomFirebaseReady)throw Error("Aguarde o Firebase carregar.");const data=await window.redeemVenomKey(key);window.venomSession={key:key.trim().toUpperCase(),expiresAt:data.expiresAt==null?null:data.expiresAt};try{Promise.resolve(devP).then(setDev).catch(function(){})}catch(_){}try{window.venomStartTimer()}catch(_){}say("Acesso autorizado!",true);setTimeout(()=>{document.querySelectorAll(".scr").forEach(s=>s.classList.remove("show"));document.getElementById("dev").classList.add("show");},500);}catch(e){say(e.message||"Key inválida ou expirada.");}finally{btn.disabled=false;btn.textContent="ENTRAR NO PAINEL";}}btn.onclick=enter;input.onkeydown=e=>{if(e.key==="Enter")enter();};})();
 </script>
 
+<style>
+#keyTimer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:9;display:flex;gap:7px;align-items:center;background:#000b;border:1px solid #ffffff26;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;backdrop-filter:blur(6px)}
+#keyTimer .kd{width:8px;height:8px;border-radius:50%;background:#34d27b;box-shadow:0 0 8px #34d27b}
+#keyTimer.low{border-color:var(--red);color:#ff9a9a}#keyTimer.low .kd{background:var(--red);box-shadow:0 0 8px var(--red)}
+#injWrap{margin:14px 16px 6px;text-align:center}
+.inj{width:100%;height:58px;border-radius:18px;border:0;background:linear-gradient(135deg,#ff1a1a,#9d0000);color:#fff;font-size:18px;font-weight:900;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 0 22px var(--glow);transition:.25s}
+.inj .spin{display:none;width:20px;height:20px;border:3px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:injspin .7s linear infinite}
+.inj.busy{pointer-events:none;filter:brightness(.9)}.inj.busy .spin{display:block}
+.inj.done{background:linear-gradient(135deg,#1fc468,#0b7a3c);box-shadow:0 0 22px #1fc46888}
+@keyframes injspin{to{transform:rotate(360deg)}}
+.injbar{height:5px;background:#222;border-radius:5px;overflow:hidden;margin-top:10px;opacity:0;transition:.2s}.injbar.on{opacity:1}
+.injbar i{display:block;height:100%;width:0;background:var(--red);border-radius:5px;transition:width .45s ease}
+.inj.done~.injbar i{background:#1fc468}
+#injSt{margin-top:8px;font-size:13px;color:var(--mut);min-height:18px}
+#injOpen{display:none;gap:10px;justify-content:center;margin-top:8px}#injOpen.show{display:flex}
+#injOpen a{font-size:12px;font-weight:700;color:#fff;background:var(--card);border-radius:14px;padding:8px 12px;text-decoration:none}
+</style>
+<script>
+(function(){
+ var el=document.getElementById("keyTimer"),tx=document.getElementById("ktx"),iv=null,ck=null;
+ var pad=function(n){return String(n).padStart(2,"0")};
+ function fmt(ms){var s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),c=s%60;return(d?d+"d ":"")+pad(h)+":"+pad(m)+":"+pad(c)}
+ function stop(){clearInterval(iv);clearInterval(ck);iv=ck=null}
+ function kick(msg){stop();window.venomSession=null;try{nat(false)}catch(e){}
+  document.querySelectorAll(".scr").forEach(function(x){x.classList.remove("show")});
+  document.getElementById("login").classList.add("show");
+  var m=document.getElementById("authMsg");m.textContent=msg;m.style.color="#ff7777"}
+ function tick(){var se=window.venomSession;if(!se)return;
+  if(se.expiresAt==null){tx.textContent="Permanente";el.classList.remove("low");return}
+  var left=se.expiresAt-Date.now();if(left<=0){kick("Sua key expirou.");return}
+  tx.textContent=fmt(left);el.classList.toggle("low",left<3600000)}
+ window.venomStartTimer=function(){stop();tick();iv=setInterval(tick,1000);
+  ck=setInterval(async function(){var se=window.venomSession;if(!se)return;
+   try{await window.redeemVenomKey(se.key)}catch(e){if(/revogada|expirou|inválida|vinculada/i.test(e.message||""))kick(e.message)}},600000)};
+})();
+(function(){
+ var b=document.getElementById("injBtn"),t=document.getElementById("injTx"),bar=document.getElementById("injBar"),
+  st=document.getElementById("injSt"),wrap=document.querySelector(".injbar"),op=document.getElementById("injOpen");
+ function url(pkg){return"intent://#Intent;package="+pkg+";S.browser_fallback_url="+encodeURIComponent("https://play.google.com/store/apps/details?id="+pkg)+";end"}
+ var P1="com.dts.freefireth",P2="com.dts.freefiremax";
+ function launch(pkg){if(!/Android/i.test(navigator.userAgent)){toast("Abra o Free Fire no celular Android");return}
+  var a=document.createElement("a");a.href=url(pkg);a.style.display="none";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)}
+ document.getElementById("ffA").onclick=function(e){e.preventDefault();launch(P1)};
+ document.getElementById("ffB").onclick=function(e){e.preventDefault();launch(P2)};
+ var running=false;
+ b.onclick=function(){
+  if(running)return;
+  if(b.classList.contains("done")){launch(P1);return}
+  running=true;b.classList.add("busy");wrap.classList.add("on");op.classList.remove("show");bar.style.width="0";
+  var hasNat=false;try{hasNat=!!(window.VenomNative||window.Android)&&hasOv()}catch(e){}
+  var steps=[
+   [0,"Preparando conexão...",12],
+   [900,"Aplicando sensibilidade...",38],
+   [1800,hasNat?"Ativando botão flutuante...":"Aplicando configurações...",66],
+   [2700,"Abrindo o Free Fire...",92]];
+  t.textContent="CONECTANDO...";
+  steps.forEach(function(x){setTimeout(function(){st.textContent=x[1];bar.style.width=x[2]+"%"},x[0])});
+  setTimeout(function(){
+   try{if(hasNat)nat(true)}catch(e){}
+   bar.style.width="100%";b.classList.remove("busy");b.classList.add("done");t.textContent="CONECTADO ✓";
+   st.textContent="Conectado • toque para abrir o Free Fire";op.classList.add("show");running=false;
+   launch(P1)},3500)};
+})();
+</script>
 </body>
 </html>
